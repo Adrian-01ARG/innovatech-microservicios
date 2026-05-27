@@ -1,4 +1,4 @@
-name: Build and Push to Docker Hub
+name: Build, Push and Deploy to EC2
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
 
 jobs:
   build-and-push:
-    runs-on: ubuntu-22.04   # Versión fija, más estable que 'latest'
+    runs-on: ubuntu-22.04
 
     steps:
       - name: Checkout code
@@ -28,8 +28,6 @@ jobs:
           context: ./back-Despachos_SpringBoot/Springboot-API-REST-DESPACHO
           push: true
           tags: ${{ secrets.DOCKERHUB_USERNAME }}/backend-despachos:latest
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
 
       - name: Build and push backend-ventas
         uses: docker/build-push-action@v5
@@ -37,8 +35,6 @@ jobs:
           context: ./back-Ventas_SpringBoot/Springboot-API-REST
           push: true
           tags: ${{ secrets.DOCKERHUB_USERNAME }}/backend-ventas:latest
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
 
       - name: Build and push frontend
         uses: docker/build-push-action@v5
@@ -46,5 +42,30 @@ jobs:
           context: ./front_despacho
           push: true
           tags: ${{ secrets.DOCKERHUB_USERNAME }}/frontend:latest
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+
+  deploy:
+    runs-on: ubuntu-22.04
+    needs: build-and-push
+    steps:
+      - name: Checkout code (para tener el docker-compose.yml)
+        uses: actions/checkout@v4
+
+      - name: Copy docker-compose.yml to EC2
+        uses: appleboy/scp-action@v0.1.5
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          source: "docker-compose.yml"
+          target: "/home/ec2-user/"
+
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v0.1.5
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            cd /home/ec2-user
+            docker-compose pull
+            docker-compose up -d
