@@ -7,7 +7,7 @@ on:
 
 jobs:
   build-and-push:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04   # Versión fija, más estable que 'latest'
 
     steps:
       - name: Checkout code
@@ -28,6 +28,8 @@ jobs:
           context: ./back-Despachos_SpringBoot/Springboot-API-REST-DESPACHO
           push: true
           tags: ${{ secrets.DOCKERHUB_USERNAME }}/backend-despachos:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
 
       - name: Build and push backend-ventas
         uses: docker/build-push-action@v5
@@ -35,6 +37,8 @@ jobs:
           context: ./back-Ventas_SpringBoot/Springboot-API-REST
           push: true
           tags: ${{ secrets.DOCKERHUB_USERNAME }}/backend-ventas:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
 
       - name: Build and push frontend
         uses: docker/build-push-action@v5
@@ -42,3 +46,5 @@ jobs:
           context: ./front_despacho
           push: true
           tags: ${{ secrets.DOCKERHUB_USERNAME }}/frontend:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
